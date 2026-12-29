@@ -1,4 +1,4 @@
-﻿# factory
+# factory
 
 This repository is an OpenCode-adapted software factory setup based on the `zazencodes/zazencodes-season-3` `software-factory-claude-code-v2` concept. It processes GitHub issues labeled `factory` through an intake, spec, build, and review pipeline (including route, gate, and approve/merge stages as described in `AGENTS.md`), with one pull request per issue.
 
