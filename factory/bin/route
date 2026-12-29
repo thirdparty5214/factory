@@ -22,14 +22,19 @@ def die(msg):
     sys.exit(1)
 
 
+def _run_job(*args):
+    # Windows can't exec a shebang script directly; call via python.
+    cmd = [sys.executable, str(FACTORY / "bin" / "job"), *args]
+    return subprocess.run(cmd, capture_output=True, text=True)
+
+
 def main(argv):
     if len(argv) != 1:
         die("usage: route <job-id>")
     job_id = argv[0]
-    job_bin = str(FACTORY / "bin" / "job")
-    res = subprocess.run([job_bin, "sync", job_id], capture_output=True, text=True)
+    res = _run_job("sync", job_id)
     if res.returncode != 0:
-        die(res.stderr.strip())
+        die((res.stderr or res.stdout).strip())
     job = json.loads((FACTORY / "jobs" / job_id / "job.json").read_text())
     intake = job["intake"] or die(f"{job_id} has no intake.md")
     risk = CONFIG["routing"].get(intake["risk"]) or die(
@@ -41,10 +46,10 @@ def main(argv):
             die(f"surface {surface!r} isn't in config.json surface_reviewers ({', '.join(CONFIG['surface_reviewers'])})")
         reviewers.update(extra)
     agents = {"reviewers": reviewers}
-    res = subprocess.run([job_bin, "agents", job_id, json.dumps(agents)], capture_output=True, text=True)
+    res = _run_job("agents", job_id, json.dumps(agents))
     if res.returncode != 0:
-        die(res.stderr.strip())
-    print(f"{job_id}: reviewers " + ", ".join(f"{k} {v}" for k, v in reviewers.items()))
+        die((res.stderr or res.stdout).strip())
+    print(f"{job_id}: reviewers " + ", ".join(f"{k} {v or '(default)'}" for k, v in reviewers.items()))
 
 
 if __name__ == "__main__":
