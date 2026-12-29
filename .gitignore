@@ -2,3 +2,6 @@ factory/jobs/
 .worktrees/
 temp-zazen-repo/
 _tmp_patch.py
+
+__pycache__/
+*.pyc
