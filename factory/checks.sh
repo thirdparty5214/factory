@@ -2,7 +2,10 @@
 # Repo checks run by the factory gate.
 # The gate executes this file from the main checkout, with the job worktree as CWD.
 # Keep it fast, deterministic, and non-interactive. Exit non-zero on failure.
-set -euo pipefail
+set -eu
+if (set -o pipefail) 2>/dev/null; then
+  set -o pipefail
+fi
 
 PY=python
 if ! command -v python >/dev/null 2>&1; then
