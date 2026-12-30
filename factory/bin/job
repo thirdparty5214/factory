@@ -257,6 +257,13 @@ def comment(kind, number, body):
     gh(kind, "comment", str(number), "--body", f"{MARKER}\n{body}")
 
 
+def maintainer_mentions(number):
+    """@mentions for the issue author and the factory operator, deduped."""
+    author = fetch_issue(number)["author"]["login"]
+    logins = list(dict.fromkeys([author, operator()]))
+    return " ".join(f"@{login}" for login in logins)
+
+
 def label(kind, number, add=None, remove=None):
     args = [kind, "edit", str(number)]
     if add:
@@ -418,7 +425,8 @@ def advance(job, stage):
             require(job["agents"], "route the job first: factory/bin/route " + job["id"])
             i = job["intake"]
             title += f" (risk {i['risk']}, surfaces: {', '.join(i['surfaces']) or 'none'})"
-        comment("issue", job["issue"], f"{title}\n\n{intake_body()}")
+        mentions = f"CC: {maintainer_mentions(job['issue'])}\n\n" if stage == "needs-info" else ""
+        comment("issue", job["issue"], f"{title}\n\n{mentions}{intake_body()}")
         if stage == "needs-info":
             label("issue", job["issue"], add=LABELS["needs_info"])
         elif stage == "rejected":
@@ -511,7 +519,9 @@ def advance(job, stage):
         label("issue", job["issue"], remove=LABELS["needs_human"])
 
     if stage == "needs-human":
-        body = f"### Factory: needs a human\n\n{(d / 'decision.md').read_text().split(chr(10), 1)[1].strip()}"
+        body = (f"CC: {maintainer_mentions(job['issue'])}\n\n"
+                f"### Factory: needs a human\n\n"
+                f"{(d / 'decision.md').read_text().split(chr(10), 1)[1].strip()}")
         if job["pr"]:
             if gh_json("pr", "view", str(job["pr"]), "--json", "isDraft")["isDraft"]:
                 gh("pr", "ready", str(job["pr"]))
